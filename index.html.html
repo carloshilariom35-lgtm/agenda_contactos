@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Contactos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #89f7fe, #66a6ff);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            color: #333;
+        }
+        
+        .pantalla {
+            display: none;
+            height: 100vh;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            transition: opacity 0.8s ease;
+        }
+        
+        .visible {
+            display: flex;
+            opacity: 1;
+        }
+        
+        #bienvenida {
+            background: rgba(255, 255, 255, 0.8);
+            animation: fadeIn 1.5s ease;
+        }
+        
+        #bienvenida h1 {
+            font-size: 2.5em;
+            color: #004aad;
+        }
+        
+        #bienvenida p {
+            max-width: 600px;
+            margin: 20px auto;
+            color: #333;
+            line-height: 1.5;
+        }
+        
+        #bienvenida button {
+            padding: 10px 20px;
+            background: #004aad;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: transform 0.2s ease;
+            margin: 5px;
+        }
+        
+        #bienvenida button:hover {
+            transform: scale(1.1);
+            background: #005eea;
+        }
+        
+        #login,
+        #loginPersonal {
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        #login h2,
+        #loginPersonal h2 {
+            color: #004aad;
+        }
+        
+        input {
+            padding: 10px;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+            width: 200px;
+            margin-top: 10px;
+        }
+        
+        button {
+            margin-top: 15px;
+            background: #004aad;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #005eea;
+        }
+        
+        #agenda {
+            display: none;
+            background: #f0f8ff;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+        /* 🔹 BOTÓN DE CERRAR SESIÓN ARRIBA A LA DERECHA */
+        
+        #btnCerrarSesion {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #e63946;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        #btnCerrarSesion:hover {
+            background: #c72736;
+        }
+        
+        h1 {
+            color: #3366cc;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+        
+        th {
+            background: #3366cc;
+            color: white;
+        }
+        
+        .borrar {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =================== PANTALLA 1 =================== -->
+    <div id="bienvenida" class="pantalla visible">
+        <h1>Bienvenido a tu Agenda Familiar</h1>
+        <p>Aquí podrás guardar y organizar tus contactos fácilmente. Todo se guarda en tu navegador.</p>
+
+        <button onclick="irLogin()">Comenzar (Agenda Familiar)</button>
+        <button onclick="mostrarLoginUnico()">Crear o Iniciar Sesión</button>
+    </div>
+
+    <!-- =================== LOGIN FAMILIAR =================== -->
+    <div id="login" class="pantalla">
+        <h2>Acceso Familiar</h2>
+        <p>Introduce la contraseña:</p>
+        <input type="password" id="clave" placeholder="Contraseña">
+        <button onclick="verificar()">Entrar</button>
+        <p id="mensaje" style="color:red;display:none;">Contraseña incorrecta</p>
+    </div>
+
+    <!-- =================== LOGIN / CREAR CUENTA =================== -->
+    <div id="loginPersonal" class="pantalla">
+        <h2>Crear o Iniciar Sesión</h2>
+        <input id="correoLogin" placeholder="Correo">
+        <input id="passLogin" type="password" placeholder="Contraseña">
+        <button onclick="loginOcrear()">Continuar</button>
+        <p id="msgLogin" style="color:red;display:none;">Datos incorrectos</p>
+    </div>
+
+    <!-- =================== AGENDA =================== -->
+    <div id="agenda">
+        <button id="btnCerrarSesion" onclick="cerrarSesion()">Cerrar sesión</button>
+
+        <h1 id="tituloAgenda">Agenda de Contactos Familiar</h1>
+
+        <input id="nombre" placeholder="Nombre">
+        <input id="numero" placeholder="Número">
+        <button id="agregar">Agregar</button>
+        <br>
+        <input id="buscar" placeholder="Buscar contacto...">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Número</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="lista"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // ---------------------- PANTALLAS ----------------------
+        function ocultarTodas() {
+            document.querySelectorAll(".pantalla").forEach(p => p.classList.remove("visible"));
+        }
+
+        function irLogin() {
+            ocultarTodas();
+            document.getElementById("login").classList.add("visible");
+            modoFamiliar = true;
+        }
+
+        function mostrarLoginUnico() {
+            ocultarTodas();
+            document.getElementById("loginPersonal").classList.add("visible");
+            modoFamiliar = false;
+        }
+
+        // ---------------------- VARIABLES ----------------------
+        let modoFamiliar = true;
+        let usuarioActual = null;
+
+        // ---------------------- SISTEMA DE CUENTAS ----------------------
+        let cuentas = JSON.parse(localStorage.getItem("cuentas")) || [];
+
+        function guardarCuentas() {
+            localStorage.setItem("cuentas", JSON.stringify(cuentas));
+        }
+
+        function loginOcrear() {
+            const correo = document.getElementById("correoLogin").value.trim();
+            const pass = document.getElementById("passLogin").value.trim();
+            const msg = document.getElementById("msgLogin");
+
+            if (!correo || !pass) {
+                msg.innerText = "Completa los campos";
+                msg.style.display = "block";
+                return;
+            }
+
+            let cuenta = cuentas.find(x => x.correo === correo);
+
+            if (cuenta) {
+                if (cuenta.pass === pass) {
+                    usuarioActual = cuenta;
+                    modoFamiliar = false;
+                    abrirAgenda();
+                    return;
+                } else {
+                    msg.innerText = "Contraseña incorrecta";
+                    msg.style.display = "block";
+                    return;
+                }
+            }
+
+            cuenta = {
+                correo,
+                pass,
+                contactos: []
+            };
+            cuentas.push(cuenta);
+            guardarCuentas();
+
+            usuarioActual = cuenta;
+            modoFamiliar = false;
+
+            alert("Cuenta creada con éxito");
+            abrirAgenda();
+        }
+
+        // ---------------------- LOGIN FAMILIAR ----------------------
+        function verificar() {
+            const clave = document.getElementById("clave").value;
+            const mensaje = document.getElementById("mensaje");
+
+            if (clave === "1234") {
+                usuarioActual = null;
+                modoFamiliar = true;
+                abrirAgenda();
+            } else {
+                mensaje.style.display = "block";
+            }
+        }
+
+        // ---------------------- AGENDA ----------------------
+        let contactosFamilia = JSON.parse(localStorage.getItem("contactos")) || [];
+
+        function abrirAgenda() {
+            ocultarTodas();
+            document.getElementById("agenda").style.display = "block";
+
+            if (modoFamiliar) {
+                document.getElementById("tituloAgenda").innerText = "Agenda Familiar";
+                mostrar(contactosFamilia);
+            } else {
+                document.getElementById("tituloAgenda").innerText = "Agenda Personal de " + usuarioActual.correo;
+                mostrar(usuarioActual.contactos);
+            }
+        }
+
+        function guardarLocal() {
+            if (modoFamiliar) {
+                localStorage.setItem("contactos", JSON.stringify(contactosFamilia));
+            } else {
+                guardarCuentas();
+            }
+        }
+
+        function mostrar(lista) {
+            const cuerpo = document.getElementById("lista");
+            cuerpo.innerHTML = "";
+
+            if (lista.length === 0) {
+                cuerpo.innerHTML = "<tr><td colspan='4'>Sin contactos</td></tr>";
+                return;
+            }
+
+            lista.forEach((c, i) => {
+                c.id = i + 1;
+                cuerpo.innerHTML += `
+                    <tr>
+                        <td>${c.id}</td>
+                        <td>${c.nombre}</td>
+                        <td>${c.numero}</td>
+                        <td><button class="borrar" onclick="borrar(${i})">Borrar</button></td>
+                    </tr>`;
+            });
+        }
+
+        function borrar(i) {
+            if (modoFamiliar) contactosFamilia.splice(i, 1);
+            else usuarioActual.contactos.splice(i, 1);
+
+            guardarLocal();
+            abrirAgenda();
+        }
+
+        document.getElementById("agregar").onclick = () => {
+            const nombre = document.getElementById("nombre").value.trim();
+            const numero = document.getElementById("numero").value.trim();
+
+            if (!nombre || !numero) return alert("Completa los campos.");
+
+            const lista = modoFamiliar ? contactosFamilia : usuarioActual.contactos;
+
+            lista.push({
+                nombre,
+                numero
+            });
+            guardarLocal();
+            abrirAgenda();
+
+            document.getElementById("nombre").value = "";
+            document.getElementById("numero").value = "";
+        };
+
+        document.getElementById("buscar").oninput = e => {
+            const texto = e.target.value.toLowerCase();
+            const lista = modoFamiliar ? contactosFamilia : usuarioActual.contactos;
+
+            const filtrados = lista.filter(c =>
+                c.nombre.toLowerCase().includes(texto) ||
+                c.numero.includes(texto)
+            );
+            mostrar(filtrados);
+        };
+
+        // ---------------------- CERRAR SESIÓN ----------------------
+        function cerrarSesion() {
+            document.getElementById("agenda").style.display = "none";
+            ocultarTodas();
+            document.getElementById("bienvenida").classList.add("visible");
+        }
+    </script>
+
+</body>
+
+</html>
